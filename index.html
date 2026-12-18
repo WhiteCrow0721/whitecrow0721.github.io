@@ -76,7 +76,7 @@ article footer{padding-top:1.3rem;font-size:1rem}
 #home nav a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:#625e52;text-decoration:none}
 #home nav a[lang="zh-CN"]{font-family:var(--type)}
 #home nav a:hover{text-decoration:underline;text-underline-offset:5px}
-#home nav a:first-child,#en:target~#home nav a:last-child{color:#254e5b;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+#home nav a:first-child,#en:target~#home nav a[href="#en"]{color:#254e5b;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
 #en:target~#home nav a:first-child{color:#625e52;text-decoration:none}
 #home .english,#en:target~#home .chinese{display:none}
 #en:target~#home .english{display:inline}
@@ -87,6 +87,23 @@ article footer{padding-top:1.3rem;font-size:1rem}
 #zh,#en{position:absolute;top:0;left:0}
 #home .en-only{display:none}
 #en:target~#home .en-only{display:block}
+
+#nerd-toggle{
+  font:inherit;color:#254e5b;background:none;border:0;cursor:pointer;
+  padding:0 12px;min-height:44px;margin-left:6px;border-radius:6px
+}
+#nerd-toggle:hover{background:#254e5b0d}
+#nerd-toggle:focus-visible{outline:2px solid #254e5b;outline-offset:2px}
+#home.nerd nav>*:not(#nerd-toggle){display:none}
+#home.nerd #nerd-toggle{font-size:19px;box-shadow:inset 0 0 0 1px #254e5b60}
+#home.nerd .nerd-face{font-size:clamp(38px,6vw,78px);line-height:1.4;white-space:nowrap;margin-bottom:12px}
+#home.nerd .nerd-pair{display:inline-block;white-space:nowrap;letter-spacing:0;line-height:1.55}
+#home.nerd h1{font-size:clamp(21px,3.3vw,40px)}
+#home.nerd header p{font-size:14px}
+#home.nerd main p{text-wrap:balance}
+@media(max-width:439px){
+  #home.nerd .nerd-face{margin:0;font-size:34px}
+}
 </style>
 </head>
 <body style="background-color:#f8f1dd!important;color:#28261f">
@@ -114,5 +131,66 @@ article footer{padding-top:1.3rem;font-size:1rem}
 </footer>
 </div>
 
+
+<script>
+(() => {
+  const home = document.getElementById('home');
+  const nav = home.querySelector('nav');
+  const button = document.createElement('button');
+  button.id = 'nerd-toggle';
+  button.type = 'button';
+  button.lang = 'en';
+  nav.append(button);
+  const originalTitle = document.title;
+  const face = document.createElement('div');
+  face.className = 'nerd-face';
+  face.textContent = '🤓☝️';
+  const photo = home.querySelector('header img');
+  const originals = new Map();
+  const counts = {'header h1':[2], 'header p':[3], 'main h2':[3,2], 'main p':[8,25,13], 'footer h2':[1,1,1,2], 'footer p':[2,3,2,1]};
+  function render(on) {
+    const label = on ? 'Exit Nerd Mode / 退出' : 'Nerd Mode';
+    button.setAttribute('aria-label',label);
+    button.setAttribute('aria-pressed',String(on));
+    button.title = label;
+    button.textContent = on ? '🤓☝️ ×' : 'Nerd Mode';
+    if (home.classList.contains('nerd') === on) return;
+    home.classList.toggle('nerd',on);
+    document.title = on ? '🤓☝️' : originalTitle;
+    if (on) {
+      photo.replaceWith(face);
+      for (const [selector, sizes] of Object.entries(counts)) {
+        home.querySelectorAll(selector).forEach((el,i) => {
+          originals.set(el,Array.from(el.childNodes));
+          const pairs = Array.from({length:sizes[i] || 2}, () => {
+            const pair = document.createElement('span');
+            pair.className = 'nerd-pair';
+            pair.textContent = '🤓☝️';
+            pair.setAttribute('aria-hidden','true');
+            return pair;
+          });
+          el.replaceChildren(...pairs);
+        });
+      }
+    } else {
+      face.replaceWith(photo);
+      for (const [el,nodes] of originals) el.replaceChildren(...nodes);
+      originals.clear();
+    }
+  }
+  function toggle(on) {
+    render(on);
+    const url = new URL(location.href);
+    if (on) url.searchParams.set('nerd','1');
+    else url.searchParams.delete('nerd');
+    try { history.replaceState(history.state,'',url); } catch {}
+  }
+  button.addEventListener('click',()=>toggle(!home.classList.contains('nerd')));
+  document.addEventListener('keydown',event=>{
+    if (event.key === 'Escape' && home.classList.contains('nerd')) toggle(false);
+  });
+  render(new URL(location.href).searchParams.has('nerd'));
+})();
+</script>
 </body>
 </html>
